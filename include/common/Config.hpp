@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "TaskSpec.hpp"
+#include "kernel/TaskSpec.hpp"
 
 // Everything read from the config file. One statement per line, '#' starts a comment:
 //   key = value          (a number, or a text such as a file name)

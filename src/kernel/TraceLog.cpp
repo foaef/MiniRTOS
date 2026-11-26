@@ -1,10 +1,10 @@
-#include "TraceLog.hpp"
+#include "kernel/TraceLog.hpp"
 
 #include <algorithm>
 #include <ostream>
 #include <utility>
 
-#include "Errors.hpp"
+#include "common/Errors.hpp"
 
 TraceLog::TraceLog(std::size_t capacity) : slots_(nullptr), capacity_(capacity) {
     if (capacity_ == 0) {

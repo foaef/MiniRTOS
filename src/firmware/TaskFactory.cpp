@@ -1,10 +1,10 @@
-#include "TaskFactory.hpp"
+#include "firmware/TaskFactory.hpp"
 
-#include "AssistTask.hpp"
-#include "BatteryTask.hpp"
-#include "BrakeTask.hpp"
-#include "Errors.hpp"
-#include "SensorTask.hpp"
+#include "firmware/AssistTask.hpp"
+#include "firmware/BatteryTask.hpp"
+#include "firmware/BrakeTask.hpp"
+#include "common/Errors.hpp"
+#include "firmware/SensorTask.hpp"
 
 std::unique_ptr<Task> makeTask(const TaskSpec& spec, const Config& config) {
     if (spec.type() == "brake") {

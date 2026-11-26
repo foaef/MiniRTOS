@@ -3,8 +3,8 @@
 #include <iosfwd>
 #include <memory>
 
-#include "Config.hpp"
-#include "Task.hpp"
+#include "common/Config.hpp"
+#include "kernel/Task.hpp"
 
 // Watches the battery pack:
 //   - charge level: the measured voltage drops while the motor draws current, so the

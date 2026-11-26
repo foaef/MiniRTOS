@@ -5,8 +5,8 @@
 #include <memory>
 #include <vector>
 
-#include "Task.hpp"
-#include "TraceLog.hpp"
+#include "kernel/Task.hpp"
+#include "kernel/TraceLog.hpp"
 
 class Hal;
 class VehicleState;

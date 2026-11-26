@@ -1,4 +1,4 @@
-#include "Config.hpp"
+#include "common/Config.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -6,7 +6,7 @@
 #include <sstream>
 #include <utility>
 
-#include "Errors.hpp"
+#include "common/Errors.hpp"
 
 Config::Config(std::string path) : path_(std::move(path)) {
     forEachLine(path_, [this](const std::string& line) { readLine(line); });

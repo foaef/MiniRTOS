@@ -1,9 +1,9 @@
-#include "BrakeTask.hpp"
+#include "firmware/BrakeTask.hpp"
 
 #include <ostream>
 
-#include "Hal.hpp"
-#include "VehicleState.hpp"
+#include "hal/Hal.hpp"
+#include "firmware/VehicleState.hpp"
 
 BrakeTask::BrakeTask(const TaskSpec& spec) : Task(spec) {}
 

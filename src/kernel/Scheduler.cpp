@@ -1,10 +1,10 @@
-#include "Scheduler.hpp"
+#include "kernel/Scheduler.hpp"
 
 #include <iomanip>
 #include <ostream>
 #include <utility>
 
-#include "Errors.hpp"
+#include "common/Errors.hpp"
 
 Scheduler::Scheduler(std::size_t traceCapacity) : trace_(traceCapacity) {}
 

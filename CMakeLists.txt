@@ -69,20 +69,20 @@ add_executable(${MAIN_EXECUTABLE_NAME}
 )
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE
-        src/AssistTask.cpp
-        src/BatteryTask.cpp
-        src/BrakeTask.cpp
-        src/Config.cpp
-        src/Hal.cpp
-        src/Ride.cpp
-        src/Scheduler.cpp
-        src/SensorTask.cpp
-        src/SimHal.cpp
-        src/Task.cpp
-        src/TaskFactory.cpp
-        src/TaskSpec.cpp
-        src/TraceLog.cpp
-        src/VehicleState.cpp
+        src/common/Config.cpp
+        src/firmware/AssistTask.cpp
+        src/firmware/BatteryTask.cpp
+        src/firmware/BrakeTask.cpp
+        src/firmware/SensorTask.cpp
+        src/firmware/TaskFactory.cpp
+        src/firmware/VehicleState.cpp
+        src/hal/Hal.cpp
+        src/kernel/Scheduler.cpp
+        src/kernel/Task.cpp
+        src/kernel/TaskSpec.cpp
+        src/kernel/TraceLog.cpp
+        src/sim/Ride.cpp
+        src/sim/SimHal.cpp
         src/Example.cpp
         src/internal/Detail.cpp
 )

@@ -8,12 +8,12 @@
 #include <iostream>
 #include <string>
 
-#include "Config.hpp"
-#include "Errors.hpp"
-#include "Scheduler.hpp"
-#include "SimHal.hpp"
-#include "TaskFactory.hpp"
-#include "VehicleState.hpp"
+#include "common/Config.hpp"
+#include "common/Errors.hpp"
+#include "kernel/Scheduler.hpp"
+#include "sim/SimHal.hpp"
+#include "firmware/TaskFactory.hpp"
+#include "firmware/VehicleState.hpp"
 
 int main(int argc, char** argv) {
     try {

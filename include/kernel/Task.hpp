@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-#include "TaskSpec.hpp"
+#include "kernel/TaskSpec.hpp"
 
 class Hal;
 class VehicleState;

@@ -1,12 +1,12 @@
-#include "SensorTask.hpp"
+#include "firmware/SensorTask.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <ostream>
 
-#include "Errors.hpp"
-#include "Hal.hpp"
-#include "VehicleState.hpp"
+#include "common/Errors.hpp"
+#include "hal/Hal.hpp"
+#include "firmware/VehicleState.hpp"
 
 namespace {
 constexpr double THROTTLE_MARGIN_V = 0.3;  // tolerance for sensor and ADC noise

@@ -1,11 +1,11 @@
-#include "SimHal.hpp"
+#include "sim/SimHal.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <ostream>
 
-#include "Errors.hpp"
+#include "common/Errors.hpp"
 
 namespace {
 constexpr double SECONDS_PER_TICK = 0.001;

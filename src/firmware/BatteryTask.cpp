@@ -1,12 +1,12 @@
-#include "BatteryTask.hpp"
+#include "firmware/BatteryTask.hpp"
 
 #include <algorithm>
 #include <ostream>
 #include <string>
 
-#include "Errors.hpp"
-#include "Hal.hpp"
-#include "VehicleState.hpp"
+#include "common/Errors.hpp"
+#include "hal/Hal.hpp"
+#include "firmware/VehicleState.hpp"
 
 BatteryTask::BatteryTask(const TaskSpec& spec, const Config& config)
     : Task(spec),

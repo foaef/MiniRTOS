@@ -2,9 +2,9 @@
 
 #include <iosfwd>
 
-#include "Config.hpp"
-#include "Hal.hpp"
-#include "Ride.hpp"
+#include "common/Config.hpp"
+#include "hal/Hal.hpp"
+#include "sim/Ride.hpp"
 
 // The simulated bike: rider, road, physics and battery, driven by a recorded ride.
 // The ride can also break a sensor on purpose. It measures how safely the firmware behaved (motor still pushing while braking).

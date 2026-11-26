@@ -3,8 +3,8 @@
 #include <iosfwd>
 #include <memory>
 
-#include "Config.hpp"
-#include "Task.hpp"
+#include "common/Config.hpp"
+#include "kernel/Task.hpp"
 
 // Decides the motor power the way an EU pedelec must (EN 15194):
 //   - pedal assist: only while the rider pedals, faded out before the 25 km/h limit

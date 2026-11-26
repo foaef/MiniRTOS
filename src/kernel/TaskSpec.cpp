@@ -1,9 +1,9 @@
-#include "TaskSpec.hpp"
+#include "kernel/TaskSpec.hpp"
 
 #include <ostream>
 #include <utility>
 
-#include "Errors.hpp"
+#include "common/Errors.hpp"
 
 TaskSpec::TaskSpec(std::string name, std::string type, int priority, int period, int wcet, int deadline)
     : name_(std::move(name)),

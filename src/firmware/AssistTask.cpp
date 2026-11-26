@@ -1,11 +1,11 @@
-#include "AssistTask.hpp"
+#include "firmware/AssistTask.hpp"
 
 #include <algorithm>
 #include <ostream>
 
-#include "Errors.hpp"
-#include "Hal.hpp"
-#include "VehicleState.hpp"
+#include "common/Errors.hpp"
+#include "hal/Hal.hpp"
+#include "firmware/VehicleState.hpp"
 
 AssistTask::AssistTask(const TaskSpec& spec, const Config& config)
     : Task(spec),

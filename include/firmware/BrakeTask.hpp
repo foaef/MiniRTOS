@@ -3,7 +3,7 @@
 #include <iosfwd>
 #include <memory>
 
-#include "Task.hpp"
+#include "kernel/Task.hpp"
 
 // Cuts the motor the moment the brake lever is pulled. It runs often and with the
 // highest priority because it is the safety function of the bike.

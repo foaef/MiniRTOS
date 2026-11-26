@@ -3,8 +3,8 @@
 #include <iosfwd>
 #include <memory>
 
-#include "Config.hpp"
-#include "Task.hpp"
+#include "common/Config.hpp"
+#include "kernel/Task.hpp"
 
 // Reads wheel speed, throttle and pedal cadence, checks that the readings are
 // physically possible, and smooths them with a low-pass filter.

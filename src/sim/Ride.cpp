@@ -1,12 +1,12 @@
-#include "Ride.hpp"
+#include "sim/Ride.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <ostream>
 #include <sstream>
 
-#include "Config.hpp"
-#include "Errors.hpp"
+#include "common/Config.hpp"
+#include "common/Errors.hpp"
 
 namespace {
 constexpr double MAX_SLOPE_PERCENT = 30;
