@@ -77,7 +77,7 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/firmware/TaskFactory.cpp
         src/firmware/VehicleState.cpp
         src/hal/Hal.cpp
-        src/kernel/Scheduler.cpp
+        src/kernel/Kernel.cpp
         src/kernel/Task.cpp
         src/kernel/TaskSpec.cpp
         src/kernel/TraceLog.cpp

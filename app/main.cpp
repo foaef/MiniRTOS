@@ -1,16 +1,16 @@
-// MiniRTOS: a fixed-priority real-time scheduler running e-bike firmware tasks.
+// MiniRTOS: a small fixed-priority real-time kernel running e-bike firmware tasks.
 // On the PC the bike is simulated (SimHal); on the Pico 2 a PicoHal will take its place.
 //
 // Data files: assets/ebike_config.txt (bike, battery, assist, tasks) and the ride file it names.
 // 1 tick = 1 ms.
 
-#include <filesystem>
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include "common/Config.hpp"
 #include "common/Errors.hpp"
-#include "kernel/Scheduler.hpp"
+#include "kernel/Kernel.hpp"
 #include "sim/SimHal.hpp"
 #include "firmware/TaskFactory.hpp"
 #include "firmware/VehicleState.hpp"
@@ -24,41 +24,53 @@ int main(int argc, char** argv) {
 
         SimHal bike(config);
         VehicleState state(bike.wheelSpeedKmh(), 100);
-        Scheduler scheduler(config.whole("trace.capacity"));
+        Kernel kernel(config.whole("trace.capacity"));
         for (const TaskSpec& spec : config.tasks()) {
-            scheduler.addTask(makeTask(spec, config));
+            kernel.addTask(makeTask(spec, config));
         }
 
         // Check on paper before running: can every task always meet its deadline?
+        // Bounds are in the order the tasks were added, the same order as config.tasks().
         std::cout << "Response time analysis: the task set is "
-                  << (scheduler.isSchedulable() ? "schedulable" : "NOT schedulable") << " (bounds:";
-        for (const int bound : scheduler.responseTimeBounds()) {
-            std::cout << ' ' << bound;
+                  << (kernel.isSchedulable() ? "schedulable" : "NOT schedulable") << "\n";
+        const std::vector<int> bounds = kernel.responseTimeBounds();
+        for (std::size_t i = 0; i < bounds.size(); i++) {
+            const TaskSpec& spec = config.tasks()[i];
+            std::cout << "  " << spec.name() << ": ";
+            if (bounds[i] <= spec.deadline()) {
+                std::cout << "worst response " << bounds[i] << " / deadline " << spec.deadline() << "\n";
+            } else {
+                std::cout << "over its deadline (" << spec.deadline() << "): can miss\n";
+            }
         }
-        std::cout << " ticks)\n\n";
+        std::cout << "\n";
 
-        // Run the ride; keep a snapshot of the scheduler halfway (copy and assignment).
+        // Run the ride; keep a snapshot of the kernel halfway (copy and assignment).
         const int duration = config.whole("sim.duration_ms");
-        Scheduler halfway = scheduler;
+        Kernel halfway = kernel;
         for (int now = 0; now < duration; now++) {
             bike.step(now);               // the world moves
-            scheduler.tick(bike, state);  // the CPU runs one task for one tick
+            kernel.tick(bike, state);     // the kernel runs one tick
             if (now == duration / 2) {
-                halfway = scheduler;
+                halfway = kernel;
             }
         }
 
-        std::cout << "Halfway:\n" << halfway << "\n\nEnd of the ride:\n" << scheduler << "\n\n";
+        std::cout << "Halfway:\n" << halfway << "\n\nEnd of the ride:\n" << kernel << "\n\n";
         std::cout << state << "\n" << bike << "\n";
         std::cout << "\nSafety: worst time from brake press to motor off = " << bike.worstBrakeReactionMs()
-                  << " ms, missed deadlines = " << scheduler.totalMisses() << "\n";
-        return scheduler.totalMisses() == 0 ? 0 : 2;
+                  << " ms, missed deadlines = " << kernel.totalMisses() << "\n";
+        return kernel.totalMisses() == 0 ? 0 : 2;
     } catch (const ConfigError& error) {
         std::cerr << "config error: " << error.what() << "\n";
         return 1;
     } catch (const SchedulingError& error) {
         std::cerr << "scheduling error: " << error.what() << "\n";
         return 1;
+    } catch (const KernelError& error) {
+        // a kernel bug: an impossible task state change
+        std::cerr << "kernel error: " << error.what() << "\n";
+        return 3;
     } catch (const HardwareError& error) {
         // a firmware bug: on the real bike this is where the watchdog would cut the motor
         std::cerr << "hardware error: " << error.what() << "\n";

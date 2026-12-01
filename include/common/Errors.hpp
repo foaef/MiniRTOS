@@ -15,10 +15,17 @@ public:
     explicit ConfigError(const std::string& message) : RtosError(message) {}
 };
 
-// The task set was described in a way the scheduler cannot work with.
+// The task set was described in a way the kernel cannot work with.
 class SchedulingError : public RtosError {
 public:
     explicit SchedulingError(const std::string& message) : RtosError(message) {}
+};
+
+// The kernel was asked to do something impossible, e.g. run a task that is not
+// RUNNING. Only a bug in the kernel itself can cause it.
+class KernelError : public RtosError {
+public:
+    explicit KernelError(const std::string& message) : RtosError(message) {}
 };
 
 // The firmware asked the hardware for something it cannot do (a firmware bug).
