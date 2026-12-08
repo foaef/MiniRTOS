@@ -37,9 +37,14 @@ assist.walk_assist_kmh = 6
 assist.ramp_w = 10
 assist.low_battery_factor = 0.5
 
-# tasks: name type priority period wcet deadline
+# kernel objects: the brake lever interrupt gives brake_irq (one pending event at most)
+semaphore brake_irq 1
+irq.brake = brake_irq
+
+# tasks: name type priority period wcet deadline [on <semaphore>]
 # every task needs its own name and priority; higher number = more important
-task brake    brake    4    5  1    5
+# "on" makes a task event-driven: its period is then the shortest time between two events
+task brake    brake    4    5  1    5  on brake_irq
 task sensors  sensors  3   10  1    8
 task assist   assist   2   20  2   15
 task battery  battery  1  100  3  100

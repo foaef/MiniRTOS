@@ -5,20 +5,27 @@
 
 #include "common/Errors.hpp"
 
-TaskSpec::TaskSpec(std::string name, std::string type, int priority, int period, int wcet, int deadline)
+TaskSpec::TaskSpec(std::string name, std::string type, int priority, int period, int wcet, int deadline,
+                   std::string trigger)
     : name_(std::move(name)),
       type_(std::move(type)),
       priority_(priority),
       period_(period),
       wcet_(wcet),
-      deadline_(deadline) {
+      deadline_(deadline),
+      trigger_(std::move(trigger)) {
     if (wcet_ <= 0 || wcet_ > deadline_ || deadline_ > period_) {
         throw ConfigError("task '" + name_ + "': need 0 < wcet <= deadline <= period");
     }
 }
 
 std::ostream& operator<<(std::ostream& os, const TaskSpec& spec) {
-    os << spec.name_ << " (" << spec.type_ << ") priority=" << spec.priority_ << " period=" << spec.period_
-       << " wcet=" << spec.wcet_ << " deadline=" << spec.deadline_;
+    os << spec.name_ << " (" << spec.type_ << ") priority=" << spec.priority_;
+    if (spec.trigger_.empty()) {
+        os << " period=" << spec.period_;
+    } else {
+        os << " on " << spec.trigger_ << " (events at least " << spec.period_ << " apart)";
+    }
+    os << " wcet=" << spec.wcet_ << " deadline=" << spec.deadline_;
     return os;
 }

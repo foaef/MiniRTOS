@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <iosfwd>
 
 #include "common/Config.hpp"
@@ -27,6 +28,7 @@ class SimHal final : public Hal {
     double speedMs_;
     double motorPowerW_ = 0;
     bool brake_ = false;
+    std::function<void()> brakeInterrupt_;  // empty until attachBrakeInterrupt is called
     double throttle_ = 0;
     double cadenceRpm_ = 0;
     SensorFault fault_ = SensorFault::NONE;
@@ -52,6 +54,7 @@ public:
     int worstBrakeReactionMs() const { return worstUnsafeRun_; }
 
     bool brakePressed() const override { return brake_; }
+    void attachBrakeInterrupt(std::function<void()> handler) override;
     double throttleVoltage() const override;
     double pedalCadenceRpm() const override { return cadenceRpm_; }
     double wheelSpeedKmh() const override;

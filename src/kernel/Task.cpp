@@ -13,6 +13,7 @@ std::ostream& operator<<(std::ostream& os, TaskState state) {
         case TaskState::READY: return os << "READY";
         case TaskState::RUNNING: return os << "RUNNING";
         case TaskState::DELAYED: return os << "DELAYED";
+        case TaskState::BLOCKED: return os << "BLOCKED";
     }
     return os << "UNKNOWN";
 }
@@ -29,20 +30,29 @@ void Task::require(TaskState expected, const char* action) const {
     }
 }
 
+void Task::startJob(int releaseTime) {
+    state_ = TaskState::READY;
+    releasedAt_ = releaseTime;
+    remaining_ = spec_.wcet();
+    missed_ = false;
+    jobs_++;
+}
+
 bool Task::wakeIfDue(int now) {
     if (state_ != TaskState::DELAYED || now < wakeAt_) {
         return false;
     }
-    state_ = TaskState::READY;
-    releasedAt_ = wakeAt_;  // measured from when the job should have started
-    remaining_ = spec_.wcet();
-    missed_ = false;
-    jobs_++;
+    startJob(wakeAt_);  // measured from when the job should have started
     return true;
 }
 
+void Task::releaseByEvent(int now) {
+    require(TaskState::BLOCKED, "release");
+    startJob(now);
+}
+
 void Task::checkDeadline(int now, Hal& hal, VehicleState& vehicle) {
-    if (state_ != TaskState::DELAYED && !missed_ && now >= releasedAt_ + spec_.deadline()) {
+    if (hasJob() && !missed_ && now >= releasedAt_ + spec_.deadline()) {
         missed_ = true;
         misses_++;
         onDeadlineMiss(hal, vehicle);
@@ -60,25 +70,35 @@ void Task::preempt() {
     preemptions_++;
 }
 
-void Task::runOneTick(int now, Hal& hal, VehicleState& vehicle) {
+bool Task::runOneTick(int now, Hal& hal, VehicleState& vehicle) {
     require(TaskState::RUNNING, "run");
     remaining_--;
-    if (remaining_ == 0) {
-        finishJob(now, hal, vehicle);
+    if (remaining_ > 0) {
+        return false;
     }
-}
-
-void Task::finishJob(int now, Hal& hal, VehicleState& vehicle) {
     const int finishedAt = now + 1;  // the job used the whole tick `now`
     worstResponse_ = std::max(worstResponse_, finishedAt - releasedAt_);
     execute(hal, vehicle);
+    return true;
+}
 
+void Task::sleepUntilNextPeriod(int now) {
+    require(TaskState::RUNNING, "put to sleep");
     // delayUntil(release + period): if that time has already passed, wake at once.
     wakeAt_ = releasedAt_ + spec_.period();
-    if (wakeAt_ < finishedAt) {
+    if (wakeAt_ < now + 1) {
         lateFinishes_++;
     }
     state_ = TaskState::DELAYED;
+}
+
+void Task::block() {
+    if (state_ == TaskState::READY || state_ == TaskState::BLOCKED || hasJob()) {
+        std::ostringstream message;
+        message << "cannot block task '" << spec_.name() << "': it is " << state_;
+        throw KernelError(message.str());
+    }
+    state_ = TaskState::BLOCKED;
 }
 
 std::ostream& operator<<(std::ostream& os, const Task& task) {

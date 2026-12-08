@@ -44,16 +44,17 @@ void Config::readLine(const std::string& line) {
     std::string first;
     words >> first;
     if (first == "task") {
+        readTask(words);
+        return;
+    }
+    if (first == "semaphore") {
         std::string name;
-        std::string type;
-        int priority = 0;
-        int period = 0;
-        int wcet = 0;
-        int deadline = 0;
-        if (!(words >> name >> type >> priority >> period >> wcet >> deadline)) {
-            throw ConfigError("task needs: name type priority period wcet deadline");
+        int maxCount = 0;
+        std::string extra;
+        if (!(words >> name >> maxCount) || words >> extra) {
+            throw ConfigError("semaphore needs: name max_count");
         }
-        tasks_.emplace_back(name, type, priority, period, wcet, deadline);
+        semaphores_.emplace_back(name, maxCount);
         return;
     }
 
@@ -63,11 +64,30 @@ void Config::readLine(const std::string& line) {
     std::istringstream keyPart(line.substr(0, equals));
     std::istringstream valuePart(equals == std::string::npos ? "" : line.substr(equals + 1));
     if (equals == std::string::npos || !(keyPart >> key) || !(valuePart >> value)) {
-        throw ConfigError("expected 'key = value' or 'task ...'");
+        throw ConfigError("expected 'key = value', 'semaphore ...' or 'task ...'");
     }
     if (!values_.emplace(key, value).second) {
         throw ConfigError("key '" + key + "' is defined twice");
     }
+}
+
+void Config::readTask(std::istringstream& words) {
+    std::string name;
+    std::string type;
+    int priority = 0;
+    int period = 0;
+    int wcet = 0;
+    int deadline = 0;
+    if (!(words >> name >> type >> priority >> period >> wcet >> deadline)) {
+        throw ConfigError("task needs: name type priority period wcet deadline [on semaphore]");
+    }
+    std::string on;
+    std::string trigger;
+    std::string extra;
+    if (words >> on && (on != "on" || !(words >> trigger) || words >> extra)) {
+        throw ConfigError("the end of a task line can only be 'on <semaphore>'");
+    }
+    tasks_.emplace_back(name, type, priority, period, wcet, deadline, trigger);
 }
 
 const std::string& Config::text(const std::string& key) const {
@@ -102,8 +122,8 @@ int Config::whole(const std::string& key) const {
 }
 
 std::ostream& operator<<(std::ostream& os, const Config& config) {
-    os << "Config{" << config.path_ << ", " << config.values_.size() << " values, " << config.tasks_.size()
-       << " tasks}";
+    os << "Config{" << config.path_ << ", " << config.values_.size() << " values, " << config.semaphores_.size()
+       << " semaphores, " << config.tasks_.size() << " tasks}";
     for (const TaskSpec& spec : config.tasks_) {
         os << "\n  " << spec;
     }

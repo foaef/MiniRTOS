@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <iosfwd>
 
 // Hardware abstraction layer: the only way the firmware talks to the bike.
@@ -15,6 +16,10 @@ public:
     Hal& operator=(const Hal&) = delete;
 
     virtual bool brakePressed() const = 0;
+    // Registers the interrupt handler called every time the brake lever is pressed or
+    // released (a GPIO interrupt on both edges on the Pico). Keep the handler short:
+    // it should only wake a task, e.g. by giving a semaphore.
+    virtual void attachBrakeInterrupt(std::function<void()> handler) = 0;
     // Raw throttle signal in volts. A hall throttle gives about 0.8 V at rest and 4.2 V fully
     // twisted; anything far outside that range means a broken wire or a short.
     virtual double throttleVoltage() const = 0;

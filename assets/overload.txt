@@ -39,7 +39,9 @@ assist.low_battery_factor = 0.5
 
 # tasks: name type priority period wcet deadline
 # every task needs its own name and priority; higher number = more important
-task brake    brake    4    5  1    5
+semaphore brake_irq 1
+irq.brake = brake_irq
+task brake    brake    4    5  1    5  on brake_irq
 task sensors  sensors  3   10  1    8
 task assist   assist   2   20  2   15
 task battery  battery  9  100 60  100

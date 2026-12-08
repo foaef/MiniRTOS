@@ -78,6 +78,8 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/firmware/VehicleState.cpp
         src/hal/Hal.cpp
         src/kernel/Kernel.cpp
+        src/kernel/KernelObject.cpp
+        src/kernel/Semaphore.cpp
         src/kernel/Task.cpp
         src/kernel/TaskSpec.cpp
         src/kernel/TraceLog.cpp

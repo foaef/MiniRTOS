@@ -24,10 +24,18 @@ int main(int argc, char** argv) {
 
         SimHal bike(config);
         VehicleState state(bike.wheelSpeedKmh(), 100);
+        
         Kernel kernel(config.whole("trace.capacity"));
+        for (const auto& [name, maxCount] : config.semaphores()) {
+            kernel.addSemaphore(name, maxCount);
+        }
         for (const TaskSpec& spec : config.tasks()) {
             kernel.addTask(makeTask(spec, config));
         }
+
+        // Interrupt wiring: the brake lever's interrupt gives the semaphore named in the config.
+        const int brakeIrq = kernel.objectId(config.text("irq.brake"));
+        bike.attachBrakeInterrupt([&kernel, brakeIrq] { kernel.giveFromIsr(brakeIrq); });
 
         // Check on paper before running: can every task always meet its deadline?
         // Bounds are in the order the tasks were added, the same order as config.tasks().

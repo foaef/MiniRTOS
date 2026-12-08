@@ -4,6 +4,7 @@
 #include <cmath>
 #include <iomanip>
 #include <ostream>
+#include <utility>
 
 #include "common/Errors.hpp"
 
@@ -41,7 +42,12 @@ SimHal::SimHal(const Config& config)
 
 void SimHal::step(int nowMs) {
     const RideStep& now = ride_.at(nowMs);
-    brake_ = now.brake();
+    if (now.brake() != brake_) {
+        brake_ = now.brake();
+        if (brakeInterrupt_) {
+            brakeInterrupt_();  // the lever changed: raise the interrupt
+        }
+    }
     throttle_ = now.throttle();
     cadenceRpm_ = now.cadenceRpm();
     fault_ = now.fault();
@@ -97,6 +103,8 @@ double SimHal::packVoltage() const {
     const double currentA = motorPowerW_ / openCircuitVoltage();
     return openCircuitVoltage() - currentA * internalResistanceOhm_;
 }
+
+void SimHal::attachBrakeInterrupt(std::function<void()> handler) { brakeInterrupt_ = std::move(handler); }
 
 void SimHal::setMotorPower(double watts) {
     if (watts < 0 || watts > ratedPowerW_) {
