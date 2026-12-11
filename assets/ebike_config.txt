@@ -40,11 +40,13 @@ assist.low_battery_factor = 0.5
 # kernel objects: the brake lever interrupt gives brake_irq (one pending event at most)
 semaphore brake_irq 1
 irq.brake = brake_irq
+# brake and assist both write the motor output, so their jobs hold this mutex
+mutex motor
 
-# tasks: name type priority period wcet deadline [on <semaphore>]
+# tasks: name type priority period wcet deadline [on <semaphore>] [uses <mutex>]
 # every task needs its own name and priority; higher number = more important
 # "on" makes a task event-driven: its period is then the shortest time between two events
-task brake    brake    4    5  1    5  on brake_irq
+task brake    brake    4    5  1    5  on brake_irq  uses motor
 task sensors  sensors  3   10  1    8
-task assist   assist   2   20  2   15
+task assist   assist   2   20  2   15  uses motor
 task battery  battery  1  100  3  100

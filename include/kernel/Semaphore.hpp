@@ -23,6 +23,7 @@ public:
     Semaphore(std::string name, int maxCount);
     std::unique_ptr<KernelObject> clone() const override;
 
+    bool available() const override { return count_ > 0; }
     bool tryAcquire(int task) override;
     void release(int task) override;
 };

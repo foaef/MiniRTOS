@@ -18,7 +18,7 @@ std::ostream& operator<<(std::ostream& os, TaskState state) {
     return os << "UNKNOWN";
 }
 
-Task::Task(TaskSpec spec) : spec_(std::move(spec)) {}
+Task::Task(TaskSpec spec) : spec_(std::move(spec)), priority_(spec_.priority()) {}
 
 void Task::onDeadlineMiss(Hal& /*hal*/, VehicleState& /*vehicle*/) {}
 
@@ -101,10 +101,50 @@ void Task::block() {
     state_ = TaskState::BLOCKED;
 }
 
+void Task::waitForLock() {
+    require(TaskState::READY, "make wait for its mutex");
+    if (holdsLock_) {
+        throw KernelError("task '" + spec_.name() + "' waits for a mutex it already holds");
+    }
+    state_ = TaskState::BLOCKED;
+    lockWaits_++;
+}
+
+void Task::takeLock() {
+    if (!hasJob() || holdsLock_) {
+        throw KernelError("task '" + spec_.name() + "' cannot take its mutex now");
+    }
+    holdsLock_ = true;
+    if (state_ == TaskState::BLOCKED) {
+        state_ = TaskState::READY;  // it was waiting for the mutex: its job can go on
+    }
+}
+
+void Task::dropLock() {
+    if (!holdsLock_) {
+        throw KernelError("task '" + spec_.name() + "' gives back a mutex it does not hold");
+    }
+    holdsLock_ = false;
+    priority_ = spec_.priority();
+}
+
+void Task::inheritPriority(int donorPriority) {
+    if (!holdsLock_) {
+        throw KernelError("task '" + spec_.name() + "' can only inherit a priority while holding a mutex");
+    }
+    if (donorPriority > priority_) {
+        priority_ = donorPriority;
+        inheritances_++;
+    }
+}
+
 std::ostream& operator<<(std::ostream& os, const Task& task) {
     os << task.spec_ << "\n    state=" << task.state_ << " jobs=" << task.jobs_ << " missed=" << task.misses_
-       << " preempted=" << task.preemptions_ << " late finishes=" << task.lateFinishes_
-       << " worst response=" << task.worstResponse_ << " | ";
+       << " preempted=" << task.preemptions_ << " late finishes=" << task.lateFinishes_;
+    if (!task.spec_.lock().empty()) {
+        os << " waited for mutex=" << task.lockWaits_ << " inherited priority=" << task.inheritances_;
+    }
+    os << " worst response=" << task.worstResponse_ << " | ";
     task.printSettings(os);
     return os;
 }

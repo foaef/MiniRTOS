@@ -26,6 +26,7 @@ class VehicleState;
 class Kernel {
     std::vector<std::unique_ptr<Task>> tasks_;
     std::vector<int> triggers_;  // per task: the kernel object that starts its jobs, -1 = periodic
+    std::vector<int> locks_;     // per task: the mutex its jobs must hold, -1 = none
     std::vector<std::unique_ptr<KernelObject>> objects_;
     TraceLog trace_;
     int now_ = 0;
@@ -42,6 +43,18 @@ class Kernel {
     // Offers a released object to its waiting tasks, the most important first.
     void handOff(int object, int releaseTime);
     int mostImportantWaiter(const KernelObject& object) const;
+    // Puts `task` on the object's wait list (it is already BLOCKED).
+    void waitOn(int object, int task);
+    // Priority inheritance: if the object is a locked mutex, its owner runs at the priority
+    // of the most important task waiting for it.
+    void applyInheritance(const KernelObject& object);
+    // The picked task may run only if it holds its mutex; false means it had to wait for it.
+    bool acquireLock(int task);
+    void releaseLock(int task);  // at the end of the job
+    void addObject(std::unique_ptr<KernelObject> object);
+    // The longest a task can wait for a mutex held by a less important task (one whole job
+    // of that task, with priority inheritance).
+    int blockingTime(const TaskSpec& spec) const;
 
 public:
     explicit Kernel(std::size_t traceCapacity);
@@ -51,11 +64,13 @@ public:
 
     // Throws SchedulingError when the name is already used or the max count is below 1.
     void addSemaphore(const std::string& name, int maxCount);
+    // Throws SchedulingError when the name is already used.
+    void addMutex(const std::string& name);
     // The index of the kernel object called `name`; throws SchedulingError if there is none.
     int objectId(const std::string& name) const;
 
     // Throws SchedulingError when the name or the priority is already used, or when the
-    // task is event-driven and its kernel object does not exist.
+    // task's "on" object is not a semaphore or its "uses" object is not a mutex.
     void addTask(std::unique_ptr<Task> task);
 
     void tick(Hal& hal, VehicleState& state);
@@ -63,8 +78,9 @@ public:
     void giveFromIsr(int object);
 
     // Worst response time of each task, worked out on paper (response time analysis):
-    //   R = wcet + sum over more important tasks of ceil(R / their period) * their wcet,
-    // repeated until R stops changing. Stops early once R passes the deadline.
+    //   R = wcet + B + sum over more important tasks of ceil(R / their period) * their wcet,
+    // repeated until R stops changing. B is the blocking time (see blockingTime).
+    // Stops early once R passes the deadline.
     std::vector<int> responseTimeBounds() const;
     bool isSchedulable() const;  // every bound fits its deadline
 

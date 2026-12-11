@@ -41,7 +41,9 @@ assist.low_battery_factor = 0.5
 # every task needs its own name and priority; higher number = more important
 semaphore brake_irq 1
 irq.brake = brake_irq
-task brake    brake    4    5  1    5  on brake_irq
+# brake and assist both write the motor output, so their jobs hold this mutex
+mutex motor
+task brake    brake    4    5  1    5  on brake_irq  uses motor
 task sensors  sensors  3   10  1    8
-task assist   assist   2   20  2   15
+task assist   assist   2   20  2   15  uses motor
 task battery  battery  9  100 60  100

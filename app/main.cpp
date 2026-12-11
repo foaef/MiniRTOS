@@ -29,6 +29,9 @@ int main(int argc, char** argv) {
         for (const auto& [name, maxCount] : config.semaphores()) {
             kernel.addSemaphore(name, maxCount);
         }
+        for (const std::string& name : config.mutexes()) {
+            kernel.addMutex(name);
+        }
         for (const TaskSpec& spec : config.tasks()) {
             kernel.addTask(makeTask(spec, config));
         }
@@ -69,19 +72,18 @@ int main(int argc, char** argv) {
         std::cout << "\nSafety: worst time from brake press to motor off = " << bike.worstBrakeReactionMs()
                   << " ms, missed deadlines = " << kernel.totalMisses() << "\n";
         return kernel.totalMisses() == 0 ? 0 : 2;
-    } catch (const ConfigError& error) {
-        std::cerr << "config error: " << error.what() << "\n";
-        return 1;
-    } catch (const SchedulingError& error) {
-        std::cerr << "scheduling error: " << error.what() << "\n";
-        return 1;
     } catch (const KernelError& error) {
         // a kernel bug: an impossible task state change
-        std::cerr << "kernel error: " << error.what() << "\n";
+        std::cerr << error.category() << " error: " << error.what() << "\n";
         return 3;
     } catch (const HardwareError& error) {
         // a firmware bug: on the real bike this is where the watchdog would cut the motor
-        std::cerr << "hardware error: " << error.what() << "\n";
+        std::cerr << error.category() << " error: " << error.what() << "\n";
         return 3;
+    } catch (const RtosError& error) {
+        // any other error of ours is a setup problem (a bad config or ride file, or a task
+        // set the kernel cannot run): nothing has run yet, so report it and stop
+        std::cerr << error.category() << " error: " << error.what() << "\n";
+        return 1;
     }
 }

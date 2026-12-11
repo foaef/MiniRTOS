@@ -14,7 +14,8 @@ class VehicleState;
 //                                 +--> READY --(picked)--> RUNNING
 //   BLOCKED --(object given)------+      ^                  |  +--(job done, event)-----> BLOCKED
 //                                        +---(preempted)----+
-// DELAYED waits for a time, BLOCKED waits for a kernel object (e.g. a semaphore).
+// DELAYED waits for a time, BLOCKED waits for a kernel object: for its next event (a
+// semaphore, no job yet), or, in the middle of a job, for a mutex held by another task.
 enum class TaskState { READY, RUNNING, DELAYED, BLOCKED };
 
 std::ostream& operator<<(std::ostream& os, TaskState state);
@@ -31,6 +32,8 @@ std::ostream& operator<<(std::ostream& os, TaskState state);
 class Task {
     TaskSpec spec_;
     TaskState state_ = TaskState::DELAYED;
+    int priority_;           // effective priority: the base one, or a higher inherited one
+    bool holdsLock_ = false; // the current job holds its mutex
     int wakeAt_ = 0;      // DELAYED until this tick; the first job is released at tick 0
     int releasedAt_ = 0;  // release time of the current job (when it was meant to start)
     int remaining_ = 0;   // CPU ticks the current job still needs (0 = no job)
@@ -39,6 +42,8 @@ class Task {
     int misses_ = 0;
     int preemptions_ = 0;  // times a more important task took the CPU from this one
     int lateFinishes_ = 0; // jobs that finished after their next release time
+    int lockWaits_ = 0;    // times the job had to wait for its mutex
+    int inheritances_ = 0; // times this task ran with a borrowed (inherited) priority
     int worstResponse_ = 0;
 
     // What the task does when a job finishes.
@@ -64,7 +69,9 @@ public:
 
     const TaskSpec& spec() const { return spec_; }
     TaskState state() const { return state_; }
+    int priority() const { return priority_; }  // effective priority, used by the scheduler
     bool hasJob() const { return remaining_ > 0; }
+    bool holdsLock() const { return holdsLock_; }
     int misses() const { return misses_; }
 
     // Kernel side: the timer service, the scheduler and the kernel objects call these.
@@ -78,6 +85,13 @@ public:
     bool runOneTick(int now, Hal& hal, VehicleState& vehicle);
     void sleepUntilNextPeriod(int now);  // RUNNING -> DELAYED (delayUntil)
     void block();                        // RUNNING (or new) -> BLOCKED
+
+    // Mutex side: a job that uses a mutex must hold it before it can run.
+    void waitForLock();  // READY (job not started) -> BLOCKED: the mutex is taken
+    void takeLock();     // the job now holds its mutex; BLOCKED -> READY if it was waiting
+    void dropLock();     // the job gave the mutex back; any inherited priority ends
+    // Priority inheritance: run at least at `donorPriority` while holding the mutex.
+    void inheritPriority(int donorPriority);
 
     friend std::ostream& operator<<(std::ostream& os, const Task& task);
 };

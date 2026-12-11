@@ -79,6 +79,7 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/hal/Hal.cpp
         src/kernel/Kernel.cpp
         src/kernel/KernelObject.cpp
+        src/kernel/Mutex.cpp
         src/kernel/Semaphore.cpp
         src/kernel/Task.cpp
         src/kernel/TaskSpec.cpp

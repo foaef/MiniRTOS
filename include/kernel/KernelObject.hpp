@@ -29,6 +29,7 @@ public:
     virtual ~KernelObject() = default;
     virtual std::unique_ptr<KernelObject> clone() const = 0;
 
+    virtual bool available() const = 0;  // would tryAcquire succeed right now?
     virtual bool tryAcquire(int task) = 0;
     virtual void release(int task) = 0;
 

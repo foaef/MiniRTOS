@@ -4,7 +4,7 @@
 3000,  110, 70, 0.0, 0,  0, ok           # pedalling: pedal assist takes over
 8000,  140, 60, 0.0, 0,  4, ok           # climb
 11000,   0,  0, 0.0, 0,  0, ok           # coasting: no pedalling, no assist
-12500,   0,  0, 0.0, 1,  0, ok           # brake for a crossing
+12502,   0,  0, 0.0, 1,  0, ok           # brake for a crossing (while assist holds the motor mutex)
 13500, 100, 75, 0.0, 0,  0, ok
 16000, 100, 75, 0.0, 0, -5, ok           # downhill: assist fades out at 25 km/h
 18500, 100, 75, 0.0, 0,  0, speed_lost   # the wheel magnet falls off
