@@ -86,8 +86,6 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/kernel/TraceLog.cpp
         src/sim/Ride.cpp
         src/sim/SimHal.cpp
-        src/Example.cpp
-        src/internal/Detail.cpp
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )
