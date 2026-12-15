@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "common/Errors.hpp"
+#include "hal/Hal.hpp"
 #include "kernel/Mutex.hpp"
 #include "kernel/Semaphore.hpp"
 
@@ -18,7 +19,8 @@ Kernel::Kernel(const Kernel& other)
       now_(other.now_),
       running_(other.running_),
       idleTicks_(other.idleTicks_),
-      switches_(other.switches_) {
+      switches_(other.switches_),
+      unkickedTicks_(other.unkickedTicks_) {
     tasks_.reserve(other.tasks_.size());
     for (const auto& task : other.tasks_) {
         tasks_.push_back(task->clone());
@@ -45,6 +47,7 @@ void swap(Kernel& first, Kernel& second) noexcept {
     swap(first.running_, second.running_);
     swap(first.idleTicks_, second.idleTicks_);
     swap(first.switches_, second.switches_);
+    swap(first.unkickedTicks_, second.unkickedTicks_);
 }
 
 void Kernel::addObject(std::unique_ptr<KernelObject> object) {
@@ -155,6 +158,14 @@ void Kernel::tick(Hal& hal, VehicleState& state) {
             finishJob(running_);
             running_ = -1;  // its job is done; the CPU is free again
         }
+    }
+
+    const bool healthy =
+        std::none_of(tasks_.begin(), tasks_.end(), [](const auto& candidate) { return candidate->isOverdue(); });
+    if (healthy) {
+        hal.kickWatchdog();
+    } else {
+        unkickedTicks_++;
     }
     now_++;
 }
@@ -323,7 +334,7 @@ int Kernel::totalMisses() const {
 std::ostream& operator<<(std::ostream& os, const Kernel& kernel) {
     os << "Kernel{tick " << kernel.now_ << ", CPU load " << std::fixed << std::setprecision(1)
        << kernel.cpuLoad() * 100 << "%, " << kernel.switches_ << " context switches, "
-       << kernel.totalMisses() << " missed deadlines}\n";
+       << kernel.totalMisses() << " missed deadlines, watchdog not kicked in " << kernel.unkickedTicks_ << " ticks}\n";
     const std::vector<int> bounds = kernel.responseTimeBounds();
     for (std::size_t i = 0; i < kernel.tasks_.size(); i++) {
         const Task& task = *kernel.tasks_[i];

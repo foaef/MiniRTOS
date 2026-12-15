@@ -12,6 +12,9 @@ bike.brake_decel_ms2 = 2.5
 bike.initial_speed_kmh = 0
 motor.rated_power_w = 250
 
+# hardware watchdog: stops the motor if the firmware does not kick it for this long
+watchdog.timeout_ms = 20
+
 # battery: 13 cells in series (48 V nominal)
 battery.cells = 13
 battery.cell_empty_v = 3.1

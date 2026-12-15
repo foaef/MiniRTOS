@@ -40,6 +40,14 @@ class SimHal final : public Hal {
     int unsafeRun_ = 0;       // length of the current such run
     int worstUnsafeRun_ = 0;  // longest such run: the worst brake reaction time
 
+    int watchdogTimeoutMs_;
+    int msSinceKick_ = 0;
+    int longestGapMs_ = 0;  // the longest the firmware went without kicking the watchdog
+    int watchdogResets_ = 0;
+
+    // Advances the watchdog timer by one tick; when it runs out, it "resets" the chip.
+    void stepWatchdog();
+
     void printStatus(std::ostream& os) const override;
 
     // Voltage with no current flowing; it only depends on how charged the pack is.
@@ -60,4 +68,5 @@ public:
     double wheelSpeedKmh() const override;
     double packVoltage() const override;
     void setMotorPower(double watts) override;
+    void kickWatchdog() override { msSinceKick_ = 0; }
 };

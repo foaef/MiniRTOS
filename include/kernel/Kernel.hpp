@@ -21,6 +21,8 @@ class VehicleState;
 //      the task that was running, the running one is preempted (-> READY)
 //   4. runs that task for one tick; when its job is done the task sleeps until its next
 //      period (DELAYED) or, if it is event-driven, waits for its next event (BLOCKED)
+//   5. kicks the hardware watchdog, but only if no task is overdue; a kernel that falls
+//      behind stops kicking, and the watchdog then stops the motor
 // Interrupts can arrive between ticks (giveFromIsr) and make a BLOCKED task READY.
 // Every task must have its own priority, so "the most important task" is always clear.
 class Kernel {
@@ -33,6 +35,7 @@ class Kernel {
     int running_ = -1;  // index of the RUNNING task, -1 when the CPU is idle
     int idleTicks_ = 0;
     int switches_ = 0;  // context switches: how often the CPU moved to another task
+    int unkickedTicks_ = 0;  // ticks in which the watchdog was not kicked (a task was overdue)
 
     void wakeDueTasks();
     int pickNext() const;  // index of the most important READY or RUNNING task, -1 if none

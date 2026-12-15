@@ -33,10 +33,26 @@ SimHal::SimHal(const Config& config)
       throttleMinV_(config.number("throttle.min_v")),
       throttleMaxV_(config.number("throttle.max_v")),
       chargeAh_(config.number("battery.capacity_ah") * config.number("battery.initial_charge")),
-      speedMs_(config.number("bike.initial_speed_kmh") / KMH_PER_MS) {
+      speedMs_(config.number("bike.initial_speed_kmh") / KMH_PER_MS),
+      watchdogTimeoutMs_(config.whole("watchdog.timeout_ms")) {
     if (massKg_ <= 0 || brakeDecelMs2_ <= 0 || ratedPowerW_ <= 0 || cells_ == 0 || capacityAh_ <= 0 ||
         cellFullV_ <= cellEmptyV_ || internalResistanceOhm_ < 0 || throttleMinV_ < 0 || throttleMaxV_ <= throttleMinV_ || chargeAh_ < 0 || chargeAh_ > capacityAh_ || speedMs_ < 0) {
         throw ConfigError("bike or battery values are out of range");
+    }
+    if (watchdogTimeoutMs_ < 1) {
+        throw ConfigError("watchdog.timeout_ms must be at least 1");
+    }
+}
+
+// On the Pico a watchdog reset reboots the chip; the simulation only does the part that
+// matters for safety (the motor stops) and counts it, so the ride can go on.
+void SimHal::stepWatchdog() {
+    msSinceKick_++;
+    longestGapMs_ = std::max(longestGapMs_, msSinceKick_);
+    if (msSinceKick_ > watchdogTimeoutMs_) {
+        watchdogResets_++;
+        motorPowerW_ = 0;
+        msSinceKick_ = 0;
     }
 }
 
@@ -51,6 +67,7 @@ void SimHal::step(int nowMs) {
     throttle_ = now.throttle();
     cadenceRpm_ = now.cadenceRpm();
     fault_ = now.fault();
+    stepWatchdog();
 
     if (brake_ && motorPowerW_ > 0) {
         unsafeTicks_++;
@@ -117,6 +134,8 @@ void SimHal::printStatus(std::ostream& os) const {
     os << "SimHal{" << std::fixed << std::setprecision(1) << speedMs_ * KMH_PER_MS << " km/h (max " << maxSpeedKmh_
        << "), motor " << motorPowerW_ << " W, battery " << packVoltage() << " V, " << std::setprecision(3)
        << distanceKm_ << " km, motor energy " << std::setprecision(2) << motorEnergyWh_ << " Wh, "
-       << unsafeTicks_ << " ticks braking with the motor on, worst brake reaction " << worstUnsafeRun_ << " ms}\n"
+       << unsafeTicks_ << " ticks braking with the motor on, worst brake reaction " << worstUnsafeRun_
+       << " ms, watchdog: " << watchdogResets_ << " resets, longest " << longestGapMs_ << " ms without a kick (limit "
+       << watchdogTimeoutMs_ << ")}\n"
        << std::defaultfloat << std::setprecision(6) << ride_;
 }

@@ -1,23 +1,43 @@
 #include "firmware/TaskFactory.hpp"
 
+#include "common/Errors.hpp"
 #include "firmware/AssistTask.hpp"
 #include "firmware/BatteryTask.hpp"
 #include "firmware/BrakeTask.hpp"
-#include "common/Errors.hpp"
 #include "firmware/SensorTask.hpp"
 
-std::unique_ptr<Task> makeTask(const TaskSpec& spec, const Config& config) {
-    if (spec.type() == "brake") {
-        return std::make_unique<BrakeTask>(spec);
+const std::map<std::string, TaskFactory::Creator> TaskFactory::creators_ = {
+    {"assist", [](const TaskSpec& spec, const Config& config) -> std::unique_ptr<Task> {
+         return std::make_unique<AssistTask>(spec, config);
+     }},
+    {"battery", [](const TaskSpec& spec, const Config& config) -> std::unique_ptr<Task> {
+         return std::make_unique<BatteryTask>(spec, config);
+     }},
+    {"brake", [](const TaskSpec& spec, const Config& /*config*/) -> std::unique_ptr<Task> {
+         return std::make_unique<BrakeTask>(spec);
+     }},
+    {"sensors", [](const TaskSpec& spec, const Config& config) -> std::unique_ptr<Task> {
+         return std::make_unique<SensorTask>(spec, config);
+     }},
+};
+
+std::unique_ptr<Task> TaskFactory::create(const TaskSpec& spec, const Config& config) {
+    const auto found = creators_.find(spec.type());
+    if (found == creators_.end()) {
+        std::string known;
+        for (const std::string& type : knownTypes()) {
+            known += (known.empty() ? "" : ", ") + type;
+        }
+        throw ConfigError("task '" + spec.name() + "' has unknown type '" + spec.type() + "' (known: " + known + ")");
     }
-    if (spec.type() == "sensors") {
-        return std::make_unique<SensorTask>(spec, config);
+    return found->second(spec, config);
+}
+
+std::vector<std::string> TaskFactory::knownTypes() {
+    std::vector<std::string> types;
+    types.reserve(creators_.size());
+    for (const auto& entry : creators_) {
+        types.push_back(entry.first);
     }
-    if (spec.type() == "assist") {
-        return std::make_unique<AssistTask>(spec, config);
-    }
-    if (spec.type() == "battery") {
-        return std::make_unique<BatteryTask>(spec, config);
-    }
-    throw ConfigError("task '" + spec.name() + "' has unknown type '" + spec.type() + "'");
+    return types;
 }

@@ -71,6 +71,7 @@ public:
     TaskState state() const { return state_; }
     int priority() const { return priority_; }  // effective priority, used by the scheduler
     bool hasJob() const { return remaining_ > 0; }
+    bool isOverdue() const { return hasJob() && missed_; }  // past its deadline, still not done
     bool holdsLock() const { return holdsLock_; }
     int misses() const { return misses_; }
 

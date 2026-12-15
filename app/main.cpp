@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
             kernel.addMutex(name);
         }
         for (const TaskSpec& spec : config.tasks()) {
-            kernel.addTask(makeTask(spec, config));
+            kernel.addTask(TaskFactory::create(spec, config));
         }
 
         // Interrupt wiring: the brake lever's interrupt gives the semaphore named in the config.

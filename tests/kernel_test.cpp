@@ -38,11 +38,15 @@ namespace {
         [[nodiscard]] std::unique_ptr<Task> clone() const override { return std::make_unique<LoggingTask>(*this); }
     };
 
-    // The tasks in these tests never touch the hardware, so the fake does nothing.
+    // The tasks in these tests never touch the hardware; the fake only counts watchdog kicks.
     class NoHardware final : public Hal {
+        int kicks_ = 0;
+
         void printStatus(std::ostream& os) const override { os << "no hardware"; }
 
     public:
+        [[nodiscard]] int kicks() const { return kicks_; }
+        void kickWatchdog() override { kicks_++; }
         [[nodiscard]] bool brakePressed() const override { return false; }
         void attachBrakeInterrupt(std::function<void()> /*handler*/) override {}
         [[nodiscard]] double throttleVoltage() const override { return 0; }
@@ -197,6 +201,19 @@ namespace {
         assert(text(bench.kernel) != before);
     }
 
+    // The kernel kicks the watchdog every tick, except while a task is past its deadline.
+    void watchdogIsKickedOnlyWhileNoTaskIsOverdue() {
+        Bench bench;
+        bench.add(TaskSpec("hog", "test", 2, 100, 30, 100));
+        bench.add(TaskSpec("victim", "test", 1, 10, 1, 10));
+        bench.run(10);
+        assert(bench.hal.kicks() == 10 && "victim is late, but not past its deadline yet");
+        bench.run(20);  // ticks 10-29: hog keeps the CPU, victim is overdue from tick 10
+        assert(bench.hal.kicks() == 10 && "no kicks while victim is overdue");
+        bench.run(5);  // ticks 30-34: victim catches up, so the kicks come back
+        assert(bench.hal.kicks() == 15);
+    }
+
     void errorsAreReportedThroughTheirBase() {
         try {
             throw SchedulingError("x");
@@ -228,6 +245,7 @@ int main() {
     responseTimeAnalysisIncludesBlocking();
     kernelRejectsBadTaskSets();
     copiedKernelIsIndependent();
+    watchdogIsKickedOnlyWhileNoTaskIsOverdue();
     errorsAreReportedThroughTheirBase();
     configFileIsRead();
     return 0;

@@ -27,6 +27,10 @@ public:
     virtual double wheelSpeedKmh() const = 0;
     virtual double packVoltage() const = 0;
     virtual void setMotorPower(double watts) = 0;
+    // Tells the hardware watchdog that the firmware is alive. If it is not kicked for too
+    // long, the watchdog resets the chip, which also stops the motor: a firmware that hangs
+    // or falls behind can never leave the motor running.
+    virtual void kickWatchdog() = 0;
 
     friend std::ostream& operator<<(std::ostream& os, const Hal& hal);
 };
